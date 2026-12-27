@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Layout from '@/components/Layout';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +61,7 @@ const INITIAL_INTEGRATIONS: IntegrationItem[] = [
   { key: "stripe", name: "Stripe", emoji: "💳", desc: "Payments & billing.", category: "finance", status: "connected", account: "BLOX SaaS", lastSync: "10m ago", health: 98 },
   { key: "quickbooks", name: "QuickBooks", emoji: "📒", desc: "Invoices & ledger.", category: "finance", status: "disconnected", account: null, lastSync: null, health: 0 },
   { key: "paypal", name: "PayPal", emoji: "💰", desc: "Payouts & balances.", category: "finance", status: "disconnected", account: null, lastSync: null, health: 0 },
-  { key: "hubspot", name: "HubSpot", emoji: "📣", desc: "CRM & sequences.", category: "marketing", status: "connected", account: "MARK-CRM", lastSync: "4m ago", health: 95 },
+  { key: "attio", name: "Attio", emoji: "📇", desc: "CRM — contacts, companies, deals.", category: "marketing", status: "disconnected", account: null, lastSync: null, health: 0 },
   { key: "twilio", name: "Twilio", emoji: "📲", desc: "SMS & voice actions.", category: "marketing", status: "connected", account: "+1 (555) 555-0123", lastSync: "1m ago", health: 99 },
   { key: "meta", name: "Meta Business", emoji: "📱", desc: "Ads & pages.", category: "social", status: "disconnected", account: null, lastSync: null, health: 0 },
   { key: "x", name: "X (Twitter)", emoji: "🐦", desc: "Post & analytics.", category: "social", status: "disconnected", account: null, lastSync: null, health: 0 },
@@ -205,6 +205,46 @@ export default function IntegrationsPage() {
   const [category, setCategory] = useState("all");
   const [items, setItems] = useState<IntegrationItem[]>(INITIAL_INTEGRATIONS);
   const [statusFilter, setStatusFilter] = useState("all");
+
+  // Live Attio CRM status — replaces the Attio tile's mock values with real counts.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/crm", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const crm = data?.crm;
+        if (cancelled || !crm) return;
+        setItems((prev) =>
+          prev.map((it) => {
+            if (it.key !== "attio") return it;
+            if (!crm.connected) {
+              return { ...it, status: "attention", account: "Not connected", lastSync: null, health: 0 };
+            }
+            const fmt = (n: number | null) => (n == null ? "0" : `${n}${crm.capped ? "+" : ""}`);
+            const parts = [
+              `${fmt(crm.contacts)} contacts`,
+              `${fmt(crm.companies)} companies`,
+              `${fmt(crm.deals)} deals`,
+            ];
+            return {
+              ...it,
+              status: "connected",
+              account: parts.join(" · "),
+              lastSync: "just now",
+              health: 100,
+            };
+          }),
+        );
+      } catch {
+        /* leave the tile in its default disconnected state on error */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     return items.filter((i) => {
