@@ -53,7 +53,7 @@ export const AGENTS: AgentDef[] = [
     tools: ['Hermes · gpt-5.4'],
   },
   // Planned agents — not yet deployed. Rendered offline until they come online.
-  { key: 'MARK', name: 'M.A.R.K.', subtitle: 'Marketing, Automation, Research & Knowledge', role: 'Marketing', color: 'bg-sky-500', live: false, tools: ['Gmail', 'HubSpot', 'Google Drive'] },
+  { key: 'MARK', name: 'M.A.R.K.', subtitle: 'Marketing, Automation, Research & Knowledge', role: 'Marketing', color: 'bg-sky-500', live: false, tools: ['Gmail', 'Attio', 'Google Drive'] },
   {
     key: 'CORY',
     name: 'C.O.R.Y.',
